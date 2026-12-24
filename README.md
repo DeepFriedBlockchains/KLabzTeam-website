@@ -1,16 +1,17 @@
 # Kasual Labz website
 
-A lightweight static landing page for **Kasual Labz**, the development team under NF Projects. The site includes approved public project information and does not link to private repositories or reveal confidential development details.
+A lightweight static landing page for **Kasual Labz**, an independent blockchain development lab. The site includes approved public project information and does not link to private repositories or reveal confidential development details.
 
 ## Project layout
 
 The deployable static website is in `site/`:
 
-- `index.html` contains homepage content, SEO/social metadata, the Projects board, and the Kasquatch launch announcement toast.
+- `index.html` contains homepage content, SEO/social metadata, the project links, interactive roadmap and donation dialog.
 - `404.html` provides a custom not-found page with the shared responsive navigation and both top and footer Donate links.
 - `projects/kasquatch/index.html` is the dedicated Kasquatch token page, including concise tokenomics facts, a token-ID copy control, and the live-tracking dashboard.
 - `projects/kasquatch/merch/index.html` is the separate Kasquatch merchandise concept gallery, linked from the token page.
 - `projects/xtm-miner/index.html` and `projects/kaspa-fork/index.html` are the concept-matched project detail pages; XTM's supplied Tari emblem has a CSS-only reduced-motion-aware pulse.
+- `mountain.css` and `mountain.js` provide the responsive homepage, aurora, lake, pointer effects and roadmap controls. Motion follows the system reduced-motion preference.
 - `styles.css` contains the responsive visual system, toast, project cards and detail-page layouts, donation dialog, tokenomics and tracker cards, focus states, and reduced-motion behavior.
 - `script.js` contains mobile navigation, the one-time-per-session launch toast, token-ID copy feedback, and footer year update.
 - `donation.js` is loaded only by the homepage and controls the accessible five-currency donation dialog, local wallet selection, copy feedback, and QR display. It makes no third-party requests and connects no wallets.
