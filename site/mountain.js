@@ -130,6 +130,97 @@ function drawLake(t) {
   }
 }
 
+// Work in coordinates of a 1000 × 563 view of alpine.webp. Only the
+// waterfall and the inlet need this extra layer, even on large displays.
+const falls = scene.querySelector('.falls').getContext('2d');
+falls.setTransform(2,0,0,2,-1460,-240);
+const plume = document.createElement('canvas');
+plume.width = plume.height = 64;
+const vapor = plume.getContext('2d');
+const haze = vapor.createRadialGradient(32,32,0,32,32,32);
+haze.addColorStop(0,'#efffff');
+haze.addColorStop(.42,'#a8faff94');
+haze.addColorStop(1,'#5bdeff00');
+vapor.fillStyle = haze;
+vapor.fillRect(0,0,64,64);
+
+// Each stream follows its own lip, with horizontal momentum giving way
+// to gravity. Sampling points along each path once keeps the loop small.
+const streams = [];
+function addFall(x, y, width, slope, drop, count) {
+  for (let i = 0; i < count; i++) {
+    const u = (i+.5)/count;
+    const lip = y - slope*u;
+    const bend = 7 + 3*sin(i*2.7) + u*4;
+    const points = [];
+    for (let k=0; k<=100; k++) {
+      const p = k/100;
+      points.push([
+        x + width*u - bend*(1-Math.exp(-5*p)) - p*(6+u*4) + p*sin(16*p+i),
+        lip + (drop-lip)*p*p
+      ]);
+    }
+    streams.push({points,phase:(i*.618+x*.01)%1, speed:.77+.12*cos(i), width:.65+1.9*u*u, shadow:i%3===1});
+  }
+}
+addFall(779,166,6,2,243,5);
+addFall(789,163,13,5,244,10);
+addFall(834,147,37,11,241,28);
+
+function drawFalls(t) {
+  falls.clearRect(730,120,180,225);
+  falls.lineCap = 'round';
+  for (const stream of streams) {
+    const {points,phase,speed,width,shadow} = stream;
+    const head = (phase+t*speed)%1;
+    for (let j=0; j<3; j++) {
+      const p = (head+j/3)%1;
+      const index = Math.floor(p*100);
+      const tail = Math.max(0,index-8-j*2);
+      falls.globalAlpha = Math.min(1,p*8,(1-p)*6)*(shadow ? .54 : .8);
+      falls.strokeStyle = shadow ? '#006983' : j===1 ? '#62faff' : '#f0ffff';
+      falls.lineWidth = width*(.48+p*.83);
+      falls.beginPath();
+      falls.moveTo(...points[tail]);
+      falls.lineTo(...points[index]);
+      falls.stroke();
+    }
+  }
+  // Spray rises behind the shoreline, while the outflow passes through
+  // the narrow opening between the two banks.
+  for (let i=0; i<20; i++) {
+    const age = (t*.53+i*.618)%1;
+    const x = (i%3===0?782:827) + 12*sin(i*4.8) - age*13;
+    const y = 248 - age*(10+8*cos(i));
+    const r = 9 + age*15;
+    falls.globalAlpha = .49*sin(age*PI);
+    falls.drawImage(plume,x-r,y-r*.7,2*r,1.4*r);
+  }
+  for (let i=0; i<22; i++) {
+    const p = (t*.92+i*.618)%1;
+    const x = 810 + 6*sin(i*2.4) + 11*p*p;
+    falls.globalAlpha = .92*sin(PI*p);
+    falls.drawImage(glint,x-6,258+22*p,10+p*9,1.4);
+  }
+  // Flatten the expanding wave fronts in perspective, breaking them up
+  // where they meet the animated lake reflection.
+  for (let i=0; i<5; i++) {
+    const p = (t*.34+i/5)%1;
+    falls.globalAlpha = .84*sin(PI*Math.sqrt(p));
+    falls.strokeStyle = '#8bfffa';
+    falls.lineWidth = .8 + p*.55;
+    falls.beginPath();
+    for (let k=-30; k<=30; k++) {
+      const u = k/30;
+      const x = 816 + 10*p + u*(9+p*65);
+      const y = 273 + 47*p*(1-.72*u*u) + .72*sin(k*.85-t*4);
+      if (k===-30 || sin(k*.42+t*3+i)<-.55) falls.moveTo(x,y);
+      else falls.lineTo(x,y);
+    }
+    falls.stroke();
+  }
+}
+
 function animate(now) {
   frame = requestAnimationFrame(animate);
   if (now-last < 1000/24-1) return;
@@ -139,6 +230,7 @@ function animate(now) {
   curtain(t,28,219,false);
   curtain(t+.6,283,182,true);
   drawLake(t);
+  drawFalls(t);
 }
 function syncMotion() {
   cancelAnimationFrame(frame);

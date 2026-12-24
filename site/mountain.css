@@ -5,6 +5,7 @@ body{--ice:#42fff1;background:#020b0e;color:white}
 .scene canvas{position:absolute;display:block}
 .sky{top:0;left:11%;width:65%;height:34%}
 .lake{left:10%;width:80%;top:50%;height:46%}
+.scene .falls{left:73%;width:18%;top:21.315%;height:39.964%}
 .scene.still canvas{display:none}
 .peak header,.identity,#navigation,.intro div,.shortcuts,.shortcuts .edge,.steps{display:flex;align-items:center}
 .peak header{background:#010a0ef5;padding:0 2%;height:4.35vw;border-bottom:1px solid var(--ice);box-shadow:0 0 14px #00ffec70;position:relative;z-index:3}
