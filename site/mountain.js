@@ -21,7 +21,7 @@ steps.forEach(step => step.addEventListener('click', () => {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let pauseTimer;
 function ripple(x, y) {
-  if (reduced.matches || document.querySelector('dialog[open]')) return;
+  if (!enabled || reduced.matches || document.querySelector('dialog[open]')) return;
   for (let delay of [0, 200, 400]) {
     const ring = document.createElement('span');
     ring.className = 'ring';
@@ -42,18 +42,119 @@ document.addEventListener('pointerdown', event => {
   ripple(event.clientX, event.clientY);
 });
 
-// Cache narrow bands of the lake once and move them on the compositor.
+// Only the sky and the water are redrawn. All coordinates below use the
+// original alpine artwork as a fixed reference, independent of screen DPI.
 const scene = document.querySelector('.scene');
-const lake = scene.querySelector('.lake');
-for (let row = 0; row < 6; row++) {
-  const band = document.createElement('i');
-  band.style.backgroundPosition = 'center ' + (row + 6) * 100 / 11 + '%';
-  band.style.animationDelay = (-row * .67) + 's';
-  lake.appendChild(band);
+const landscape = scene.querySelector('.landscape');
+const sky = scene.querySelector('.sky').getContext('2d');
+const lake = scene.querySelector('.lake').getContext('2d');
+const motion = document.querySelector('#motion');
+let enabled = !reduced.matches;
+let inView = true;
+let frame = 0;
+let last = -Infinity;
+const {sin, cos, PI} = Math;
+
+// Build one soft vertical ray and reuse it across two independent curtains.
+const ray = document.createElement('canvas');
+ray.width = 2;
+ray.height = 72;
+const brush = ray.getContext('2d');
+const light = brush.createLinearGradient(0,0,0,72);
+light.addColorStop(0,'#00d5ff00');
+light.addColorStop(.5,'#00ffe253');
+light.addColorStop(.80,'#09ffdcbf');
+light.addColorStop(.88,'#aefff5');
+light.addColorStop(1,'#00ffc400');
+brush.fillStyle = light;
+brush.fillRect(0,0,2,72);
+
+function curtain(t, start, width, right) {
+  const pulse = .56 + .43 * sin(2.05*t);
+  for (let x = 0; x < width; x += 2) {
+    const u = x/width;
+    const phase = u*14 - t*2.8;
+    const ridge = right ? 75 - 59*u : 51 + 16*u;
+    const base = ridge + 5*sin(phase) + 4*sin(phase*.48+t*2);
+    const height = 36 + 21*pulse + 12*cos(phase*.75) + 8*sin(x*3.84);
+    sky.globalAlpha = pulse * sin(PI*u) * (.78 + .2*sin(x*1.4+t*3));
+    sky.drawImage(ray,start+x,base-height,2.3,height);
+  }
 }
-new IntersectionObserver(([entry]) => {
-  scene.classList.toggle('paused', !entry.isIntersecting);
-}).observe(scene);
-reduced.addEventListener('change', () => {
-  document.querySelectorAll('.ring').forEach(ring => ring.remove());
-});
+
+// A small pre-sampled texture keeps the source artwork out of the frame loop.
+const reflection = document.createElement('canvas');
+reflection.width = 650;
+reflection.height = 235;
+const texture = reflection.getContext('2d');
+let ready = false;
+function prepareLake() {
+  if (!landscape.naturalWidth || ready) return;
+  texture.drawImage(landscape,0,0,650,235);
+  ready = true;
+}
+landscape.addEventListener('load',prepareLake);
+prepareLake();
+
+const glint = document.createElement('canvas');
+glint.width = 32;
+glint.height = 1;
+const shine = glint.getContext('2d');
+const fade = shine.createLinearGradient(0,0,32,0);
+fade.addColorStop(0,'#00ffe500');
+fade.addColorStop(.48,'#baffff');
+fade.addColorStop(1,'#00ffe500');
+shine.fillStyle = fade;
+shine.fillRect(0,0,32,1);
+
+function drawLake(t) {
+  if (!ready) return;
+  lake.clearRect(0,0,520,108);
+  for (let y=0; y<108; y++) {
+    const depth = y/108;
+    const wave = y*.62 - t*4.5 + 1.6*sin(y*.19-t*1.7);
+    const dx = (4 + depth*8)*sin(wave) + 3*sin(y*2+t*3);
+    const dy = 1.8*sin(wave*.64) + .8*cos(y*2.2-t*4);
+    // The right inlet begins higher in the picture than the left shoreline.
+    const left = Math.max(0, 325 - y*14);
+    const end = 504 - Math.max(0,y-35)*.88;
+    lake.globalAlpha = Math.min(1,y/9,(108-y)/10);
+    lake.drawImage(reflection,65+left+dx,117.5+y+dy,end-left,1,left,y,end-left,1);
+    for (const center of [112,408,450]) {
+      if (center < left+20 || center > end-18) continue;
+      const intensity = Math.max(0,sin(wave+center)*cos(y*2.63+t*.9));
+      if (intensity < .05) continue;
+      lake.globalAlpha = intensity * .76 * Math.min(1,y/10,(108-y)/12);
+      lake.drawImage(glint,center-dx+9*sin(y*4)-7,y,5+intensity*15,1);
+    }
+  }
+}
+
+function animate(now) {
+  frame = requestAnimationFrame(animate);
+  if (now-last < 1000/24-1) return;
+  last = now;
+  const t = now/1000;
+  sky.clearRect(0,0,480,90);
+  curtain(t,28,219,false);
+  curtain(t+.6,283,182,true);
+  drawLake(t);
+}
+function syncMotion() {
+  cancelAnimationFrame(frame);
+  motion.textContent = enabled ? 'Pause motion' : 'Play motion';
+  motion.setAttribute('aria-pressed',String(enabled));
+  scene.classList.toggle('still',!enabled);
+  if (enabled && !document.hidden && inView) frame = requestAnimationFrame(animate);
+  if (!enabled) document.querySelectorAll('.ring').forEach(ring => ring.remove());
+}
+motion.onclick = () => { enabled = !enabled; syncMotion(); };
+document.addEventListener('visibilitychange',syncMotion);
+reduced.addEventListener('change', () => { enabled = !reduced.matches; syncMotion(); });
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    syncMotion();
+  }).observe(scene);
+}
+syncMotion();
