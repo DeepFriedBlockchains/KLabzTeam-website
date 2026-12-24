@@ -25,7 +25,7 @@ def links(items,current='',cls=''):
     return '\n'.join(f'<a class="{cls}" href="{url}"'+(' aria-current="page"' if current==url else '')+f'>{name}</a>' for name,url in items)
 def actions(items):
     return '<div class="actions">'+links(items,cls='action')+'</div>' if items else ''
-footer='<footer class="lab-foot"><strong>KasualLabz</strong>'+links(company+[('Contact','/contact/'),('Donate','/support/')])+'</footer>'
+footer='<footer class="lab-foot"><strong>KasualLabz</strong>'+links(company+[('Contact','/contact/'),('Donate','/support/')])+'<small class="copyright">© <span id="current-year">2026</span> KasualLabz. All rights reserved.</small></footer>'
 def cards(*items):
     result='<div class="tile-grid">'
     for title,copy,url,*art in items:
@@ -76,7 +76,7 @@ home=home.replace('<link rel="stylesheet" href="mountain.css">','<link rel="styl
 home=home.replace('href="#projects">Projects','href="/projects/">Projects').replace('/projects/kaspa-fork/">Research','/research/">Research').replace('/projects/kaspa-fork/',K)
 home=home.replace('href="#roadmap"','href="/roadmap/"').replace('href="#about"','href="/about/"').replace('href="#faq"','href="/faq/"').replace('href="#contact">Contact','href="/contact/">Contact').replace('href="#contact" class','href="/join/" class')
 home=home.replace('id="donation-menu-open" href="#donation-open" aria-haspopup="dialog"','href="/support/"')
-home=home.replace('<div class="notes">','<div class="notes">').replace('</body>',footer+'</body>')
+home=home.replace('</head>', '<script defer src="/lab.js"></script></head>').replace('</body>',footer+'</body>')
 save('/',home)
 page('/projects/','Projects','Explore our work on Kaspa and Tari, from community projects to mobile mining software.',cards(
 ('Kasquatch','Track KSQT, meet the community and browse merchandise.',Q,'quatch'),

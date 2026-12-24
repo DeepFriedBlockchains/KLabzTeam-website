@@ -87,3 +87,4 @@ a.tile:hover{border-color:var(--aqua);background:#0b292e}
 .page{padding:28px 0 44px}
 }
 @media(prefers-reduced-motion:reduce){.flow .done h3{transition:none}}
+.lab-foot .copyright{flex-basis:100%;margin-top:10px;padding-top:14px;border-top:1px solid var(--border);font-size:13px;letter-spacing:.02em}

@@ -1,4 +1,6 @@
 (() => {
+  const year = document.getElementById('current-year');
+  if (year) year.textContent = String(new Date().getFullYear());
   const toggle = document.querySelector('.lab-head button');
   if (toggle) {
     toggle.onclick = () => toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') !== 'true');
