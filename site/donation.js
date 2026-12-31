@@ -54,7 +54,7 @@
     logoFrame.setAttribute('aria-hidden', 'true');
     if (isLocalDonationAsset(wallet.logo)) {
       const image = document.createElement('img');
-      image.src = parent.assets[wallet.logo];
+      image.src = wallet.logo;
       image.alt = '';
       image.width = 28;
       image.height = 28;
@@ -97,7 +97,7 @@
     copyStatus.textContent = '';
 
     if (isLocalDonationAsset(wallet.logo)) {
-      walletLogo.src = parent.assets[wallet.logo];
+      walletLogo.src = wallet.logo;
       walletLogo.hidden = false;
       walletLogo.alt = '';
       walletLogo.parentElement.className = `donation-wallet-logo donation-logo-${String(wallet.symbol).toLowerCase()}`;
@@ -110,7 +110,7 @@
     if (!qrFigure.hidden) {
       qrImage.hidden = false;
       qrImage.alt = `${name} QR code containing the ${wallet.network} donation address.`;
-      qrImage.src = parent.assets[wallet.qr];
+      qrImage.src = wallet.qr;
       qrImage.onerror = () => {
         qrFigure.hidden = true;
         qrImage.hidden = true;
@@ -130,7 +130,7 @@
     field.style.position = 'fixed';
     field.style.top = '0';
     field.style.left = '-9999px';
-    document.body.append(field);
+    dialog.append(field);
     field.select();
     const copied = document.execCommand('copy');
     field.remove();
@@ -153,6 +153,11 @@
   });
 
   openButton.addEventListener('click', () => {
+    if (!error.hidden) {
+      pendingDonationOpen = true;
+      loadWallets();
+      return;
+    }
     if (!walletConfigurationReady) {
       pendingDonationOpen = true;
       return;
@@ -205,7 +210,14 @@
     });
   }
 
-  Promise.resolve(new Response(parent.files['/donation-wallets.json']))
+  const error = document.createElement('p');
+  error.setAttribute('role', 'alert');
+  error.hidden = true;
+  openButton.after(error);
+  const loadWallets = () => {
+    error.hidden = true;
+    openButton.setAttribute('aria-busy', 'true');
+    return fetch('/donation-wallets.json', {cache: 'no-cache', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined})
     .then((response) => {
       if (!response.ok) throw new Error('Wallet configuration unavailable');
       return response.json();
@@ -213,7 +225,7 @@
     .then((configuration) => {
       if (!configuration || !Array.isArray(configuration.wallets)) throw new Error('Invalid wallet configuration');
       wallets = configuration.wallets.filter((wallet) => wallet && typeof wallet.symbol === 'string');
-      if (!wallets.length) return;
+      if (!wallets.some(isConfiguredAddress)) throw new Error('No configured wallets');
 
       wallets.forEach((wallet) => choiceButtons.set(wallet, buildChoice(wallet)));
       selectedWallet = wallets.find(isConfiguredAddress) || wallets[0];
@@ -229,6 +241,12 @@
       }
     })
     .catch(() => {
-      // Keep Donate links visible; the dialog only opens after wallet configuration is available.
-    });
+      choices.replaceChildren();
+      choiceButtons.clear();
+      walletConfigurationReady = false;
+      error.textContent = 'Donation options could not load. Tap the button again to retry.';
+      error.hidden = false;
+    }).finally(() => openButton.removeAttribute('aria-busy'));
+  };
+  loadWallets();
 })();
