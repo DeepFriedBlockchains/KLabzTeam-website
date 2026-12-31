@@ -54,7 +54,7 @@
     logoFrame.setAttribute('aria-hidden', 'true');
     if (isLocalDonationAsset(wallet.logo)) {
       const image = document.createElement('img');
-      image.src = wallet.logo;
+      image.src = parent.assets[wallet.logo];
       image.alt = '';
       image.width = 28;
       image.height = 28;
@@ -97,7 +97,7 @@
     copyStatus.textContent = '';
 
     if (isLocalDonationAsset(wallet.logo)) {
-      walletLogo.src = wallet.logo;
+      walletLogo.src = parent.assets[wallet.logo];
       walletLogo.hidden = false;
       walletLogo.alt = '';
       walletLogo.parentElement.className = `donation-wallet-logo donation-logo-${String(wallet.symbol).toLowerCase()}`;
@@ -110,7 +110,7 @@
     if (!qrFigure.hidden) {
       qrImage.hidden = false;
       qrImage.alt = `${name} QR code containing the ${wallet.network} donation address.`;
-      qrImage.src = wallet.qr;
+      qrImage.src = parent.assets[wallet.qr];
       qrImage.onerror = () => {
         qrFigure.hidden = true;
         qrImage.hidden = true;
@@ -205,7 +205,7 @@
     });
   }
 
-  fetch('/donation-wallets.json', { cache: 'no-store' })
+  Promise.resolve(new Response(parent.files['/donation-wallets.json']))
     .then((response) => {
       if (!response.ok) throw new Error('Wallet configuration unavailable');
       return response.json();

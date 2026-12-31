@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KASCADE Whitepaper | KasualLabz</title>
+<meta name="description" content="KASCADE Network is an independent proof-of-work blockchain based on Kaspa. We’re testing the network and its wallet ahead of a public testnet.">
+<meta name="theme-color" content="#031212">
+<link rel="canonical" href="https://kasuallabz.xyz/projects/kascade/whitepaper/">
+<meta property="og:title" content="KASCADE Whitepaper | KasualLabz">
+<meta property="og:image" content="https://kasuallabz.xyz/assets/kascade.webp">
+<link rel="icon" href="/assets/kascade.webp">
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/lab.css">
+<script defer src="/lab.js"></script><style>.paper{width:min(91vw,760px);font:17px/1.65 system-ui}.paper header{display:block;position:static;background:none;padding:0 0 32px}.paper strong{color:var(--aqua);font-size:14px;letter-spacing:.1em}.paper h1{font:850 clamp(34px,5vw,62px)/1.06 system-ui;letter-spacing:-.05em;margin:18px 0}.paper nav{display:flex;flex-wrap:wrap;gap:10px 22px;border-block:1px solid var(--border);padding:20px 0;margin:32px 0;color:var(--aqua)}.paper h2{font-size:clamp(24px,3vw,31px)}.paper li{margin-bottom:10px}.paper ul{padding-left:22px}.paper h3{margin-top:26px}@media print{.lab-head,.rail,.lab-foot,.paper button,.paper nav,.skip-link{display:none!important}body.lab-page,.paper,.paper *{background:white!important;color:black!important;box-shadow:none!important;text-shadow:none!important}.paper{width:100%;font-size:11pt;padding:0}.paper h2,.paper h3{break-after:avoid}.paper p{max-width:none;orphans:3;widows:3}}</style><style>.k-title{display:flex;align-items:center;gap:clamp(10px,1.5vw,22px);margin:18px 0}.k-title img{width:clamp(54px,7.5vw,104px);height:auto}.k-title h1{margin:0;max-width:none;font-size:clamp(29px,6.4vw,96px)}</style></head><body class="lab-page">
+<a href="#main-content" class="skip-link">Skip to content</a><header class="lab-head"><a href="/" class="lab-id"><i></i>KasualLabz</a>
+<button type="button" aria-expanded="false" aria-controls="lab-nav">Menu ☰</button>
+<nav aria-label="Main" id="lab-nav"><a class="" href="/">Home</a>
+<a class="" href="/projects/">Projects</a>
+<a class="" href="/research/">Research</a>
+<a class="" href="/roadmap/">Roadmap</a>
+<a class="" href="/support/">Support</a>
+<a class="" href="/contact/">Contact</a>
+<a class="" href="/projects/kasquatch/merch/">Merch</a></nav></header>
+<nav class="rail" aria-label="Projects"><a class="" href="/projects/">All projects</a>
+<a class="" href="/projects/kasquatch/">Kasquatch</a>
+<a class="" href="/projects/kascade/" aria-current="page">KASCADE</a>
+<a class="" href="/projects/xtm-miner/">XTM-MINER</a></nav>
+<nav class="rail" aria-label="KASCADE Network"><a href="/projects/kascade/">Overview</a><a href="/projects/kascade/whitepaper/" aria-current="page">Whitepaper</a></nav><main id="main-content"><article class="page paper">
+<header><img src="/assets/kascade.webp" alt="KASCADE Network emblem" width="88" height="88" style="display:block;border-radius:50%;object-fit:cover;box-shadow:0 0 25px #23ffdc32"><strong style="display:block;margin-top:16px">KASCADE NETWORK &nbsp; / &nbsp; TECHNICAL WHITEPAPER</strong>
+<h1>Parallel blocks and recoverable payments</h1>
+<p>KasualLabz · Draft 0.1 · December 30, 2026</p>
+<button class="action" onclick="window.print()">Print or save PDF</button></header>
+<section><h2>Abstract</h2>
+<p>KASCADE is an independent proof-of-work network derived from Kaspa. Its central design question is how to let miners produce blocks in parallel while giving a wallet a reliable answer to a simple question: did my payment go through?</p>
+<p>We describe a BlockDAG that orders competing transactions, a merge-mining design that reuses Kaspa work, and a wallet that preserves payment intent across interruptions. The design targets five blocks per second and a maximum supply of 29 billion KCADE. This draft describes work ahead of public testnet. It does not define final activation rules.</p></section>
+<nav aria-label="Whitepaper contents"><a href="#ordering">Block ordering</a><a href="#mining">Mining</a><a href="#supply">Issuance</a><a href="#wallet">Payments</a><a href="#history">History</a><a href="#testing">Evidence</a></nav>
+<section id="ordering"><h2>1. From parallel blocks to one ledger</h2>
+<p>At five blocks per second, the average interval between blocks is 200 milliseconds. If information takes longer than that to reach another miner, the miner may build before learning of the latest block. A directed acyclic graph of blocks, or BlockDAG, allows a later block to reference several predecessors. The references point backward, so the graph cannot contain a cycle.</p>
+<p>KASCADE uses Kaspa’s GHOSTDAG approach to select a parent and order the other blocks incorporated alongside it. Nodes apply transaction rules in the resulting order. Honest nodes with the same validated graph should derive the same set of unspent transaction outputs, known as the UTXO set.</p>
+<h3>Example: two payments spend the same output</h3>
+<p>Suppose block A pays a merchant and parallel block B spends the same output elsewhere. A later block can reference both. If the merchant payment is valid and comes first in consensus order, the output is no longer available to the other payment. Both blocks can remain visible in history. Only one spend can take effect. This is why a wallet needs evidence of acceptance in addition to evidence of inclusion.</p></section>
+<section id="mining"><h2>2. Mining alongside Kaspa</h2>
+<p>In auxiliary proof of work, a miner commits to a KASCADE block while preparing work for Kaspa. A proof links that commitment to the parent mining work. KASCADE nodes verify the linkage and the required work, then apply their own block and transaction rules. The two networks keep separate ledgers.</p>
+<p>Reusing work can lower the cost of participating in a second network. The amount of work actually protecting KASCADE depends on miner participation. Kaspa’s full hash rate cannot be assumed. Proof size also affects how quickly a reconnecting node can download and validate a sequence of blocks. Final resource limits remain under evaluation.</p></section>
+<section id="supply"><h2>3. KCADE issuance</h2>
+<p>The proposed maximum issuance is <b>29,000,000,000 KCADE</b>. The primary phase provides 21 billion KCADE and the subsequent phase provides a further 8 billion. The latter has a finite allocation. Transaction fees move existing coins and do not add to issuance.</p>
+<p>The accounting check sums the subsidy for each scheduled reward position in integer units. An engineering run enumerated 5,522,580,000 positions and matched the independent calculation of the full supply. That checks the schedule. A running node must also account for which rewards become spendable and reverse changes correctly when the selected history changes.</p>
+<p>Reward distribution and activation conditions for proposed service nodes require a separate final specification. This draft makes no commitment about participation or returns.</p></section>
+<section id="wallet"><h2>4. Payment authorization and recovery</h2>
+<p>The hybrid payment design pairs conventional signatures with ML-DSA, a post-quantum signature scheme. A hybrid spend must satisfy both required checks. Larger witnesses consume bandwidth and verification time. Testing focuses on those costs as well as compatibility between wallet and node versions. This work does not establish quantum resistance for every part of the network.</p>
+<h3>When a wallet closes during submission</h3>
+<p>A wallet can lose its connection after a node receives a payment but before the reply arrives. The proposed wallet records the transaction and reserves its inputs on disk before submitting it. After restart it checks the exact transaction against the expected network. An unknown outcome keeps those inputs reserved while the wallet reconciles its record.</p>
+<p>When a wallet reads multiple addresses, a single consistent snapshot prevents it from combining balances observed at different points in the chain. Concurrent writes, recovery from an older wallet file and late changes to confirmed history still require testing.</p></section>
+<section id="history"><h2>5. Synchronization and history</h2>
+<p>Pruning allows a node to discard older data while continuing to validate new blocks. An archival node keeps additional history. Two nodes can agree on the current tip while one lacks the records a wallet needs to reconstruct past payments.</p>
+<p>The recovery design retains a trusted starting point independently of the progress of a history download. A receiver checks that each segment continues from the expected state before advancing its saved position. After an interruption, the receiver should be able to resume with another source. A missing checkpoint must remain distinguishable from a verified empty state.</p>
+<p>For a user, incomplete history should be visible as a gap. The wallet or explorer should identify which range it can verify and only mark the gap closed after recovering and checking the missing records. Optional privacy features require separate validation of their history and recovery behavior.</p></section>
+<section id="testing"><h2>6. Evidence and remaining work</h2>
+<p>A seven-node, 24-hour trial on one machine with simulated network delays averaged 5.01 blocks per second. That trial used an earlier development build. It measured block production under those conditions. It did not measure public-network transaction throughput or payment finality.</p>
+<p>A separate controlled merge-mining trial recorded 284 merge-mined chain blocks and 915 accepted hybrid payments. Two archival nodes agreed on the tip, coin commitment and supply. The trial did not cover physical mining devices, reorganizations or pruning during merged mining.</p>
+<h3>Before public testnet</h3>
+<ul><li>Repeat sustained operation on the combined release candidate and compare independently recovered ledger states.</li><li>Verify wallet recovery after interruptions and chain changes at production settings.</li><li>Measure synchronization over constrained links and check compatibility across supported builds.</li></ul>
+<p>Public testnet timing remains open. The draft will be revised as measurements and network parameters are finalized.</p></section>
+<section><h2>Further reading</h2><p><a href="https://eprint.iacr.org/2018/104">PHANTOM and GHOSTDAG</a> · BlockDAG ordering research</p><p><a href="https://doi.org/10.6028/NIST.FIPS.204">NIST FIPS 204</a> · ML-DSA signature standard</p><p><a href="/contact/">Send feedback to KasualLabz</a> · <a href="https://x.com/Kascade_Network">@Kascade_Network on X</a></p></section></article>
+</main><footer class="lab-foot"><strong>KasualLabz</strong><a class="" href="/about/">About</a>
+<a class="" href="/team/">Team</a>
+<a class="" href="/news/">News</a>
+<a class="" href="/press/">Press kit</a>
+<a class="" href="/docs/">Docs</a>
+<a class="" href="/faq/">FAQ</a>
+<a class="" href="/privacy/">Privacy</a>
+<a class="" href="/terms/">Terms</a>
+<a class="" href="/contact/">Contact</a>
+<a class="" href="/support/">Donate</a><small class="copyright">© <span id="current-year">2026</span> KasualLabz. All rights reserved.</small></footer></body></html>
